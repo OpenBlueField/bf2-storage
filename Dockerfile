@@ -30,7 +30,9 @@ RUN dpkg --add-architecture arm64 && \
 RUN rustup target add aarch64-unknown-linux-gnu
 
 WORKDIR /src
-COPY Cargo.toml build.rs ./
+# Cargo.lock pins every dependency; --locked makes a build fail rather than
+# quietly resolve something newer than what was reviewed and tested.
+COPY Cargo.toml Cargo.lock build.rs ./
 COPY scripts/ ./scripts/
 COPY examples/ ./examples/
 COPY src/ ./src/
@@ -50,7 +52,7 @@ RUN --mount=type=cache,id=bf2-storage-cargo,target=/cargo \
 FROM base AS test
 RUN --mount=type=cache,id=bf2-storage-cargo,target=/cargo \
     --mount=type=cache,id=bf2-storage-target,target=/src/target \
-    cargo test --release
+    cargo test --release --locked
 
 FROM scratch AS artifact
 COPY --from=build /out/bf2-storage /bf2-storage

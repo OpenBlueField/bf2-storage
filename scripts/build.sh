@@ -21,7 +21,7 @@ esac
 export RUSTFLAGS
 
 echo "==> building $target with RUSTFLAGS=$RUSTFLAGS"
-cargo build --release --target "$target"
+cargo build --release --locked --target "$target"
 
 bin="target/$target/release/bf2-storage"
 command -v file >/dev/null 2>&1 && file "$bin"

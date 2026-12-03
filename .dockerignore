@@ -1,4 +1,4 @@
-# Only Cargo.toml, scripts/, src/ and examples/ are COPYed into the image;
+# Only Cargo.toml, Cargo.lock, build.rs, scripts/, src/ and examples/ are COPYed into the image;
 # keeping the rest out of the build context makes builds faster and avoids
 # busting the layer cache when an unrelated file changes.
 .git
