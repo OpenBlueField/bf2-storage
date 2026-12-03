@@ -316,16 +316,19 @@ fn describe(st: &Store, name: &str) -> String {
     let g = v.volume.geometry();
     let settings: Vec<String> =
         v.params.iter().filter(|(k, _)| !matches!(*k, "size" | "block_size")).map(|(k, v)| format!("{k}={v}")).collect();
-    format!(
-        "{name:<12} {:<6} {:>9}  {:>4}  {}  {}",
+    let line = format!(
+        "{name:<12} {:<8} {:>9}  {:>4}  {}  {}",
         v.params.kind().name,
         format_size(g.size),
         g.block_size,
         if v.volume.read_only() { "ro" } else { "rw" },
         settings.join(" ")
-    )
-    .trim_end()
-    .to_string()
+    );
+    let line = line.trim_end();
+    match v.volume.details() {
+        Some(d) => format!("{line}\n         {d}"),
+        None => line.to_string(),
+    }
 }
 
 fn volume_list(d: &Daemon) -> String {
@@ -333,7 +336,7 @@ fn volume_list(d: &Daemon) -> String {
     if st.volumes.is_empty() {
         return "no volumes\n".into();
     }
-    let mut out = format!("{:<12} {:<6} {:>9}  {:>4}  {:<2}  {:<14} SETTINGS\n", "VOLUME", "TYPE", "SIZE", "BS", "", "ATTACHED");
+    let mut out = format!("{:<12} {:<8} {:>9}  {:>4}  {:<2}  {:<14} SETTINGS\n", "VOLUME", "TYPE", "SIZE", "BS", "", "ATTACHED");
     for (name, v) in &st.volumes {
         let g = v.volume.geometry();
         let at = v.attached.as_ref().map_or("-".to_string(), |(f, n)| format!("{f} nsid {n}"));
@@ -344,13 +347,16 @@ fn volume_list(d: &Daemon) -> String {
             .map(|(k, v)| format!("{k}={v}"))
             .collect();
         out += &format!(
-            "{name:<12} {:<6} {:>9}  {:>4}  {}  {at:<14} {}\n",
+            "{name:<12} {:<8} {:>9}  {:>4}  {}  {at:<14} {}\n",
             v.params.kind().name,
             format_size(g.size),
             g.block_size,
             if v.volume.read_only() { "ro" } else { "rw" },
             settings.join(" ")
         );
+        if let Some(d) = v.volume.details() {
+            out += &format!("             {d}\n");
+        }
     }
     out
 }

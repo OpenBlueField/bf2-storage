@@ -45,6 +45,10 @@ impl Volume {
         self.read_only
     }
 
+    pub fn details(&self) -> Option<String> {
+        self.backend.details()
+    }
+
     pub fn supports_discard(&self) -> bool {
         !self.read_only && self.backend.supports_discard()
     }

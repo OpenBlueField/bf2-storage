@@ -18,6 +18,7 @@ binary, `bf2-storage`, is both the daemon and the tool that configures it.
 | Part | State |
 |---|---|
 | Backends `ram`, `file`, `block` | done, tested |
+| Backend `http-iso` (an ISO on an HTTP server, read-only, cached) | done, tested on the DPU against a public mirror |
 | Config file (YAML), `config check`, `backends` | done |
 | NVMe Identify (model, serial, firmware, NQN, namespace IDs) | done, tested |
 | Firmware layer (DEVX), controller state machine, queues, I/O | done, tested on the DPU (see below) |
@@ -162,6 +163,48 @@ Volumes that must persist go on `/data`, the DPU's writable partition (the
 root filesystem is read-only; `rw` / `ro` toggle it when the config in `/etc`
 needs changing).
 
+### ISO images over HTTP
+
+`http-iso` serves an ISO from an HTTP server as a read-only disk: the host sees
+the ISO's bytes, as on a USB stick it was `dd`'d to. Linux mounts it, and a
+UEFI host can boot it if the ISO is a *hybrid* image (most Linux installers;
+Windows install ISOs are not, so they are readable but not bootable this way).
+
+```yaml
+volumes:
+  netinst:
+    type: http-iso
+    url: http://mirror.lan/debian-13.2.0-amd64-netinst.iso
+    cache: /data/bf2-storage/iso-cache   # or `ram` (the default)
+    # chunk_size: 1M      the piece that is fetched and cached (64K-64M)
+    # readahead: 1M       fetch at least this much per request (up to 64M)
+    # cache_size: 512M    the RAM cache's limit; least recently used go first
+```
+
+- Every read the cache cannot answer becomes **one** HTTP Range request for
+  whole chunks, at least `readahead` long; two readers missing the same chunk
+  share one request. Raise `readahead` to be gentler on the server: reading
+  a 67 MiB ISO took 67 requests at the default and 12 at `readahead: 8M`.
+- A **directory cache** keeps a sparse copy that survives restarts. Once it
+  holds the whole ISO, the volume opens and serves with the server gone.
+- **Checked at `volume create`:** the server must answer Range requests and
+  the file must be an ISO, so a wrong URL fails there, not on the host.
+  `status` shows the volume label, whether it is bootable, and the cache.
+- The file must not change while in use: its ETag (or Last-Modified) is
+  recorded and sent along as `If-Range`, so a replaced ISO turns into read
+  errors on the host instead of a mix of two releases.
+- Plain `http://` only (no TLS, no passwords in the URL); redirects are
+  followed when the volume opens. A fetch gives up after 20 s, so the host
+  sees a read error before its own 30 s timeout.
+- The DPU itself has to reach the server. At boot, a volume whose server is
+  not reachable yet (and that has no complete cache) fails to open;
+  `bf2-storage config reload` retries it.
+
+Swapping the ISO is `detach` one volume and `attach` another: the host sees
+the change at once, like a disc change.
+
+### Config syntax
+
 Any YAML 1.2 is accepted (parsed with [saphyr](https://crates.io/crates/saphyr)).
 Values are read as written, so `firmware: 1.10` stays `1.10`. Duplicate keys
 and unknown settings are errors, reported with their line number.
@@ -186,6 +229,7 @@ pub trait Backend: Send + Sync {
     fn flush(&self) -> io::Result<()> { Ok(()) }                  // optional
     fn supports_discard(&self) -> bool { false }                    // optional
     fn discard(&self, offset: u64, len: u64) -> io::Result<()> { .. } // optional
+    fn details(&self) -> Option<String> { None }   // optional: a line for `status`
 }
 ```
 
@@ -195,7 +239,7 @@ run the shared `conformance::check` in its tests. The config file and the CLI
 pick it up from there. Calls are blocking and come from worker threads, so a
 slow backend (say, one that speaks HTTP) only delays its own requests. The full
 contract is at the top of `src/backend/mod.rs`; `src/backend/ram.rs` is the
-smallest complete example.
+smallest complete example, `src/backend/http_iso.rs` one that talks to a server.
 
 ## Building
 

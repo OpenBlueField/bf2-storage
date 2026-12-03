@@ -180,7 +180,7 @@ fn cmd_backends() -> Result<(), String> {
         if i > 0 {
             println!();
         }
-        println!("{:<8}{}", k.name, k.summary);
+        println!("{:<10}{}", k.name, k.summary);
         for p in k.params.iter().chain(backend::COMMON_PARAMS) {
             let need = if p.required { "required" } else { "optional" };
             println!("    {:<12}{need}  {}", p.name, p.help);

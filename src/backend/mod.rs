@@ -36,10 +36,11 @@ use std::io;
 use crate::units::parse_size;
 
 mod file;
+mod http_iso;
 mod ram;
 
 /// Every backend type the daemon knows. Add new ones here.
-pub static KINDS: &[Kind] = &[ram::KIND, file::FILE_KIND, file::BLOCK_KIND];
+pub static KINDS: &[Kind] = &[ram::KIND, file::FILE_KIND, file::BLOCK_KIND, http_iso::KIND];
 
 /// Settings every type accepts. The daemon acts on them itself; a backend may
 /// read them too (`file` opens read-only when `read_only` is set).
@@ -71,6 +72,12 @@ pub trait Backend: Send + Sync {
     /// advisory: reads afterwards may return old data or zeros.
     fn discard(&self, _offset: u64, _len: u64) -> io::Result<()> {
         Err(io::ErrorKind::Unsupported.into())
+    }
+
+    /// One line for `status` and `volume list` about the backend's own state
+    /// (an ISO's label, how full a cache is), if it has any.
+    fn details(&self) -> Option<String> {
+        None
     }
 }
 

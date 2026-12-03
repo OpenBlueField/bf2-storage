@@ -24,6 +24,14 @@ volumes:
     type: ram
     size: 1G                    # allocated as it is written; lost on restart
 
+  # An ISO on an HTTP server, read-only; the host can boot it if it is hybrid.
+  # Fetched in chunks on demand and cached (`ram`, or a directory on /data).
+  # installer:
+  #   type: http-iso
+  #   url: http://mirror.lan/debian-13.2.0-amd64-netinst.iso
+  #   cache: /data/bf2-storage/iso-cache
+  #   readahead: 4M             # fewer, larger requests to the server
+
   # A disk the DPU kernel attached, e.g. with `nbd-client`:
   # netdisk:
   #   type: block
