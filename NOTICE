@@ -1,0 +1,13 @@
+bf2-storage
+Copyright (c) 2026 OpenBlueField
+
+Licensed under either of MIT (LICENSE-MIT) or Apache License 2.0
+(LICENSE-APACHE), at your option.
+
+bf2-storage is an independent implementation. It contains no code or headers
+from NVIDIA's SNAP, libsnap or DOCA. The firmware interface it uses was learned
+by observing that software's calls into the upstream rdma-core API on our own
+hardware; the facts it relies on (command opcodes, object layouts) are
+reimplemented here from scratch, or taken from the upstream Linux kernel's
+mlx5_ifc.h where that has them. NVMe structures follow the public NVM Express
+Base Specification.

@@ -1,0 +1,39 @@
+# bf2-storage configuration -- /etc/bf2-storage/config.yaml
+#
+# Check a file with:  bf2-storage config check <file>
+
+# The PCIe functions the host sees. Today that is one NVMe controller, nvme0
+# (the host's 0000:03:00.3 on our card). Every setting is optional.
+functions:
+  nvme0:
+    model: BF2 Storage          # up to 40 characters; `nvme list` shows it
+    # serial: BF2S-0001         # up to 20; default derived from /etc/machine-id
+    # firmware: "0.1.0"         # up to 8; default: the bf2-storage version
+    # subnqn: nqn.2026-12.com.example:disk1
+
+# Storage on the DPU. `type` picks the backend (`bf2-storage backends` lists
+# them and their settings); everything else is a setting of that backend.
+volumes:
+  vm1:
+    type: file
+    path: /data/bf2-storage/vm1.img
+    size: 16G                   # created sparse if the file does not exist
+    block_size: 4096
+
+  scratch:
+    type: ram
+    size: 1G                    # allocated as it is written; lost on restart
+
+  # A disk the DPU kernel attached, e.g. with `nbd-client`:
+  # netdisk:
+  #   type: block
+  #   path: /dev/nbd0
+  #   read_only: true
+
+# Which volume appears where. Each becomes an NVMe namespace (/dev/nvme0nN on
+# the host); without `nsid` the lowest free one is used.
+attach:
+  - volume: vm1
+    function: nvme0
+    nsid: 1
+  - volume: scratch
